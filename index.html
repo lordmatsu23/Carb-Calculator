@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carb Calculator for Diabetes</title>
+<meta name="description" content="A free, simple carb counter and calculator for people managing diabetes. Add up carbs and do the math with your own ratios. No account, and your data stays on your device.">
+<style>
+:root{--bg:#F3F7F6;--card:#FFFFFF;--ink:#14302B;--mut:#53695F;--line:#D3DFDB;--acc:#0F766E;--accink:#FFFFFF;--chip:#E3F0ED;--warn:#8A3A0B;--warnbg:#FFEFD9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A18;--card:#162623;--ink:#E4F0EC;--mut:#9DB5AE;--line:#2A403B;--acc:#4FD1C0;--accink:#06201C;--chip:#1F3631;--warn:#FFD2A8;--warnbg:#3B2412;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A18;--card:#162623;--ink:#E4F0EC;--mut:#9DB5AE;--line:#2A403B;--acc:#4FD1C0;--accink:#06201C;--chip:#1F3631;--warn:#FFD2A8;--warnbg:#3B2412;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 14px}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:.88rem;color:var(--ink);margin-bottom:14px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.9rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row>*{min-width:0}
+.btn{padding:11px 16px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.small{padding:6px 10px;font-size:.85rem}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+li.item span.g{color:var(--mut);white-space:nowrap}
+.total{display:flex;justify-content:space-between;font-weight:700;padding-top:10px;border-top:2px solid var(--line);margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;background:var(--chip);border-radius:999px;overflow:hidden}
+.chip button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:.88rem;padding:7px 10px;cursor:pointer}
+.chip button.x{padding:7px 10px 7px 2px;color:var(--mut)}
+.big{font-size:2.6rem;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.math{font-variant-numeric:tabular-nums;color:var(--mut);margin:8px 0 0;font-size:.95rem}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.92rem}
+.empty{color:var(--mut);margin:6px 0 0}
+.hide{display:none}
+.entry{padding:10px 0;border-top:1px solid var(--line)}
+.entry .t{color:var(--mut);font-size:.85rem}
+.entry .d{display:flex;justify-content:space-between;gap:8px;align-items:center}
+footer{color:var(--mut);font-size:.82rem;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Carb calculator</h1>
+  <p class="sub">A free, simple carb counter and calculator for people managing diabetes. Add up your carbs, then do the math with the ratios from your own care plan.</p>
+  <div class="note">This is a math tool, not medical advice. It never suggests a dose; it only uses the ratios you enter. Check your settings with your care team. Everything stays on this device, with no account.</div>
+
+  <nav role="tablist">
+    <button role="tab" id="t-calc" aria-selected="true">Calculate</button>
+    <button role="tab" id="t-log" aria-selected="false">Log</button>
+    <button role="tab" id="t-set" aria-selected="false">Settings</button>
+  </nav>
+
+  <section id="p-calc">
+    <div class="card">
+      <h2>Meal</h2>
+      <div class="row">
+        <div style="flex:2"><label for="fn" style="margin-top:0">Food</label><input id="fn" placeholder="e.g. Banana" autocomplete="off"></div>
+        <div style="flex:1"><label for="fc" style="margin-top:0">Carbs (g)</label><input id="fc" inputmode="decimal" placeholder="27"></div>
+      </div>
+      <div class="row" style="margin-top:10px;align-items:center">
+        <label style="margin:0;display:flex;gap:8px;align-items:center;flex:1"><input type="checkbox" id="fs" style="width:auto"> Save to my foods</label>
+        <button class="btn" id="add">Add food</button>
+      </div>
+      <div id="foods" class="chips"></div>
+      <ul id="items"></ul>
+      <div class="total"><span>Total carbs</span><span id="tot">0 g</span></div>
+      <button class="btn ghost small" id="clr" style="margin-top:10px">Clear meal</button>
+    </div>
+
+    <div class="card">
+      <h2>Current glucose (optional)</h2>
+      <label for="gl" style="margin-top:0" id="gll">Glucose</label>
+      <input id="gl" inputmode="decimal" placeholder="Leave blank to skip the correction">
+    </div>
+
+    <div class="card" id="res"></div>
+  </section>
+
+  <section id="p-log" class="hide">
+    <div class="card">
+      <h2>Saved entries</h2>
+      <div id="logl"></div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn small" id="xshare">Share</button><button class="btn ghost small" id="xcopy">Copy for Excel or Word</button><button class="btn ghost small" id="xcsv">Download for Excel (CSV)</button><button class="btn ghost small" id="xdoc">Download for Word</button><button class="btn ghost small" id="clog">Delete all entries</button></div><p class="empty" id="xm"></p><textarea id="xt" class="hide" rows="6" style="width:100%;font:inherit;font-size:.85rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px"></textarea>
+    </div>
+  </section>
+
+  <section id="p-set" class="hide">
+    <div class="card">
+      <h2>Your numbers</h2>
+      <p class="empty" style="margin-top:0">Enter the values from your own care plan. There are no defaults.</p>
+      <label for="s-ratio">Carb ratio: grams of carbs covered by 1 unit</label>
+      <input id="s-ratio" inputmode="decimal" placeholder="e.g. 10">
+      <label>Target range (no correction needed inside it)</label><div class="row"><input id="s-lo" inputmode="decimal" placeholder="Low, e.g. 70" aria-label="Target range low"><input id="s-hi" inputmode="decimal" placeholder="High, e.g. 150" aria-label="Target range high"></div><p class="empty">Use one of the two options below. If you add ranges (option 2), they are used instead of the factor.</p><select id="s-mode" class="hide"><option value="factor">One factor (1 unit lowers glucose by a set amount)</option><option value="scale">My own ranges (sliding scale)</option></select><div id="m-factor"><label for="s-cf">Option 1: correction factor (glucose points lowered by 1 unit)</label>
+      <input id="s-cf" inputmode="decimal" placeholder="e.g. 50">
+      <label for="s-target">Correct down to this glucose</label>
+      <input id="s-target" inputmode="decimal" placeholder="e.g. 110"></div><div id="m-scale"><label>Option 2: your glucose ranges and the units to add</label><div id="scl"></div><button class="btn ghost small" id="addrow" style="margin-top:8px">Add range</button><label>Above your last range (optional)</label><div class="row"><input id="s-xu" inputmode="decimal" placeholder="Add units" aria-label="Extra units"><input id="s-xs" inputmode="decimal" placeholder="For every ___ more" aria-label="Glucose points per extra step"></div><p class="empty">Leave a range’s To box blank if it has no top. Example: 151 to 250 = 1 unit, then add 1 more unit for every 100 started above 250.</p></div>
+      <label for="s-unit">Glucose units</label>
+      <select id="s-unit"><option>mg/dL</option><option>mmol/L</option></select>
+      <label for="s-round">Round result to nearest</label>
+      <select id="s-round"><option value="0.1">0.1 unit</option><option value="0.5">0.5 unit</option><option value="1">1 unit</option></select>
+    </div>
+    <div class="card">
+      <h2>Your data</h2>
+      <p class="empty" style="margin-top:0">Settings, foods and log live in this browser only. Clearing browser data or switching devices erases them.</p>
+      <button class="btn ghost small" id="wipe" style="margin-top:10px">Erase everything</button>
+    </div>
+  </section>
+
+  <footer>Always double-check the numbers before you act on them. If anything looks off, trust your care team’s guidance over this tool.</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const K='carbcalc.v1';
+const DEF={ratio:'',cf:'',target:'',unit:'mg/dL',round:'0.5',lo:'',hi:'',mode:'factor',xu:'',xs:''};
+const mkS=()=>Object.assign({},DEF,{scale:[]});
+let S={s:mkS(),items:[],foods:[],log:[],g:''};
+try{const r=localStorage.getItem(K);if(r){const o=JSON.parse(r);S.s=Object.assign(mkS(),o.s||{});if(!Array.isArray(S.s.scale))S.s.scale=[];S.foods=o.foods||[];S.log=o.log||[];S.items=o.items||[]}}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify({s:S.s,foods:S.foods,log:S.log,items:S.items}))}catch(e){}}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+const fmt=(n,d=2)=>String(Math.round(n*10**d)/10**d);
+
+function tab(n){
+  ['calc','log','set'].forEach(k=>{$('p-'+k).classList.toggle('hide',k!==n);$('t-'+k).setAttribute('aria-selected',k===n)});
+  if(n==='log')renderLog();
+}
+$('t-calc').onclick=()=>tab('calc');$('t-log').onclick=()=>tab('log');$('t-set').onclick=()=>tab('set');
+
+function renderMeal(){
+  $('items').innerHTML=S.items.length?S.items.map((it,i)=>`<li class="item"><span>${esc(it.n||'Food')}</span><span style="display:flex;gap:10px;align-items:center"><span class="g">${fmt(it.c,1)} g</span><button class="btn ghost small" data-rm="${i}" aria-label="Remove ${esc(it.n||'food')}">Remove</button></span></li>`).join(''):'<li class="empty">No foods yet. Add one above or tap a saved food.</li>';
+  $('tot').textContent=fmt(S.items.reduce((a,b)=>a+b.c,0),1)+' g';
+  $('foods').innerHTML=S.foods.map((f,i)=>`<span class="chip"><button data-use="${i}">${esc(f.n)} · ${fmt(f.c,1)} g</button><button class="x" data-del="${i}" aria-label="Delete saved food ${esc(f.n)}">×</button></span>`).join('');
+  renderResult();
+}
+$('items').onclick=e=>{const i=e.target.dataset.rm;if(i!==undefined){S.items.splice(+i,1);save();renderMeal()}};
+$('foods').onclick=e=>{
+  const u=e.target.dataset.use,d=e.target.dataset.del;
+  if(u!==undefined){const f=S.foods[+u];S.items.push({n:f.n,c:f.c});save();renderMeal()}
+  if(d!==undefined){S.foods.splice(+d,1);save();renderMeal()}
+};
+$('add').onclick=()=>{
+  const c=num($('fc').value),n=$('fn').value.trim();
+  if(!(c>=0)){$('fc').focus();return}
+  S.items.push({n,c});
+  if($('fs').checked&&n){S.foods.push({n,c});$('fs').checked=false}
+  $('fn').value='';$('fc').value='';save();renderMeal();$('fn').focus();
+};
+$('clr').onclick=()=>{S.items=[];save();renderMeal()};
+$('gl').oninput=e=>{S.g=e.target.value;renderResult()};
+
+let last=null;
+function renderResult(){
+  const el=$('res'),s=S.s,C=S.items.reduce((a,b)=>a+b.c,0),R=num(s.ratio),F=num(s.cf),T=num(s.target),G=num(S.g);
+  last=null;
+  if(!(R>0)){el.innerHTML='<h2>Your math</h2><p class="empty">Enter your carb ratio in Settings to see the math.</p><button class="btn" id="go">Open Settings</button>';$('go').onclick=()=>tab('set');return}
+  const meal=C/R;let corr=0,lines=[`${fmt(C,1)} g carbs ÷ ${fmt(R,1)} g per unit = ${fmt(meal)} units`],warns=[];
+  if(!isNaN(G)){
+    const lo=num(s.lo),hi=num(s.hi),useScale=(s.scale||[]).some(r=>!isNaN(num(r.f))&&num(r.u)>=0);
+    lines.push('Method: '+(useScale?'your glucose ranges':'one correction factor'));
+    if(useScale){
+      const rows=(s.scale||[]).map(r=>({f:num(r.f),t:num(r.t),u:num(r.u)})).filter(r=>!isNaN(r.f)&&r.u>=0);
+      if(!rows.length)warns.push('Add your glucose ranges in Settings to include a glucose correction.');
+      else{
+        const hit=rows.find(r=>G>=r.f&&(isNaN(r.t)||G<=r.t)),tops=rows.filter(r=>!isNaN(r.t)),last=tops.length?tops.reduce((a,b)=>b.t>a.t?b:a):null,xu=num(s.xu),xs=num(s.xs);
+        if(hit){corr=hit.u;lines.push('Glucose '+fmt(G,1)+' is in your '+fmt(hit.f,1)+(isNaN(hit.t)?'+':'–'+fmt(hit.t,1))+' range = '+fmt(corr)+' units')}
+        else if(last&&G>last.t&&xu>0&&xs>0){const k=Math.ceil((G-last.t)/xs);corr=last.u+k*xu;lines.push('Above '+fmt(last.t,1)+': '+fmt(last.u)+' + '+k+' × '+fmt(xu)+' (one for each '+fmt(xs,1)+' started) = '+fmt(corr)+' units')}
+        else lines.push('Glucose is not in any of your ranges, so correction = 0 units')
+      }
+    }else if(F>0&&!isNaN(T)){
+      if(G>T){corr=(G-T)/F;lines.push(`(${fmt(G,1)} − ${fmt(T,1)}) ÷ ${fmt(F,1)} = ${fmt(corr)} units`)}
+      else lines.push('Glucose is at or below target, so correction = 0 units')
+    }else warns.push('Add your correction factor and target in Settings to include a glucose correction.');
+    if(corr===0&&!isNaN(lo)&&!isNaN(hi)&&G>=lo&&G<=hi)lines.push('Glucose is within your target range');
+    const low=!isNaN(lo)?lo:(s.unit==='mmol/L'?3.9:70);
+    if(G<low)warns.push('This glucose reading is low. Follow your care plan for low glucose first.');
+  }
+  if(isNaN(G))lines.push('No glucose entered, so no correction is included');
+  const step=parseFloat(s.round)||0.5,raw=meal+corr,out=Math.round(raw/step)*step;
+  lines.push(`${fmt(raw)} units, rounded to nearest ${step}`);
+  if(out>15)warns.push('This is a large number. Double-check the carbs, glucose and your ratio.');
+  if(C>200)warns.push('This meal total is very high. Check that each carb amount is in grams.');
+  last={C,G:isNaN(G)?null:G,u:out};
+  el.innerHTML=`<h2>Your math</h2><div class="big">${fmt(out)} <span style="font-size:1.1rem;font-weight:600">units</span></div><p class="math">${lines.map(esc).join('<br>')}</p>${warns.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}<button class="btn" id="sv" style="margin-top:14px">Save to log</button>`;
+  $('sv').onclick=()=>{
+    S.log.unshift({t:Date.now(),c:last.C,g:last.G,u:last.u,gu:s.unit,f:S.items.map(i=>i.n||'Food').join(', ')});
+    S.log=S.log.slice(0,300);save();$('sv').textContent='Saved';
+  };
+}
+
+function renderLog(){
+  $('logl').innerHTML=S.log.length?S.log.map((e,i)=>`<div class="entry"><div class="d"><strong>${fmt(e.u)} units</strong><button class="btn ghost small" data-le="${i}">Delete</button></div><div class="t">${esc(new Date(e.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))}</div><div>${fmt(e.c,1)} g carbs${e.g!==null?` · glucose ${fmt(e.g,1)} ${esc(e.gu)}`:''}</div>${e.f?`<div class="t">${esc(e.f)}</div>`:''}</div>`).join(''):'<p class="empty">Nothing saved yet. Use “Save to log” after a calculation.</p>';
+}
+$('logl').onclick=e=>{const i=e.target.dataset.le;if(i!==undefined){S.log.splice(+i,1);save();renderLog()}};
+$('clog').onclick=()=>{if(confirm('Delete all saved log entries?')){S.log=[];save();renderLog()}};
+function logRows(sep){
+  const q=v=>{v=String(v);return sep===','?(/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v):v.replace(/[\t\n]/g,' ')};
+  const h=['Date','Carbs (g)','Glucose','Glucose unit','Calculated units','Foods'];
+  return [h].concat(S.log.map(e=>[new Date(e.t).toLocaleString(),e.c,e.g===null?'':e.g,e.gu,e.u,e.f||''])).map(r=>r.map(q).join(sep)).join('\n');
+}
+function showTxt(t,msg){const a=$('xt');a.value=t;a.classList.remove('hide');a.focus();a.select();$('xm').textContent=msg}
+$('xcopy').onclick=async()=>{
+  if(!S.log.length){$('xm').textContent='Nothing to export yet.';return}
+  const t=logRows('\t');
+  try{await navigator.clipboard.writeText(t);$('xm').textContent='Copied. Paste into Excel, Google Sheets or Word.'}
+  catch(e){showTxt(t,'Copy this text, then paste it into Excel or Word.')}
+};
+$('xcsv').onclick=()=>{
+  if(!S.log.length){$('xm').textContent='Nothing to export yet.';return}
+  try{const b=new Blob(['\ufeff'+logRows(',')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carb-log.csv';document.body.appendChild(a);a.click();a.remove();$('xm').textContent='If no file downloaded, use Copy for Excel or Word instead.'}
+  catch(e){showTxt(logRows(','),'Copy this text and save it as a .csv file.')}
+};
+$('xshare').onclick=async()=>{
+  if(!S.log.length){$('xm').textContent='Nothing to share yet.';return}
+  const t='Carb log\n\n'+S.log.map(e=>new Date(e.t).toLocaleString()+' | '+fmt(e.c,1)+' g carbs'+(e.g!==null?' | glucose '+fmt(e.g,1)+' '+e.gu:'')+' | '+fmt(e.u)+' units'+(e.f?' | '+e.f:'')).join('\n');
+  if(navigator.share){try{await navigator.share({title:'Carb log',text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);$('xm').textContent='Sharing isn’t available here, so the log was copied. Paste it anywhere.'}
+  catch(e){showTxt(t,'Copy this text and paste it anywhere.')}
+};
+$('xdoc').onclick=()=>{
+  if(!S.log.length){$('xm').textContent='Nothing to export yet.';return}
+  const rows=S.log.map(e=>'<tr><td>'+esc(new Date(e.t).toLocaleString())+'</td><td>'+fmt(e.c,1)+'</td><td>'+(e.g===null?'':fmt(e.g,1)+' '+esc(e.gu))+'</td><td>'+fmt(e.u)+'</td><td>'+esc(e.f||'')+'</td></tr>').join('');
+  const html='<html><head><meta charset="utf-8"></head><body><h2>Carb log</h2><table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Date</th><th>Carbs (g)</th><th>Glucose</th><th>Calculated units</th><th>Foods</th></tr>'+rows+'</table><p>Made with a carb calculator. These are math results from user-entered numbers, not medical advice.</p></body></html>';
+  try{const b=new Blob([html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='carb-log.doc';document.body.appendChild(a);a.click();a.remove();$('xm').textContent='If no file downloaded, use Share or Copy instead.'}
+  catch(e){$('xm').textContent='Download isn’t available here. Use Share or Copy instead.'}
+};
+
+function loadSet(){
+  $('s-ratio').value=S.s.ratio;$('s-cf').value=S.s.cf;$('s-target').value=S.s.target;$('s-unit').value=S.s.unit;$('s-round').value=S.s.round;$('s-lo').value=S.s.lo;$('s-hi').value=S.s.hi;$('s-mode').value=S.s.mode;$('s-xu').value=S.s.xu;$('s-xs').value=S.s.xs;unitLabel();modeUI();
+}
+function unitLabel(){$('gll').textContent='Glucose ('+S.s.unit+')'}
+function modeUI(){drawRows()}
+function drawRows(){
+  $('scl').innerHTML=S.s.scale.length?S.s.scale.map((r,i)=>`<div class="row" style="margin-top:6px"><input data-i="${i}" data-k="f" inputmode="decimal" placeholder="From" value="${esc(r.f)}" aria-label="Range from"><input data-i="${i}" data-k="t" inputmode="decimal" placeholder="To" value="${esc(r.t)}" aria-label="Range to"><input data-i="${i}" data-k="u" inputmode="decimal" placeholder="Units" value="${esc(r.u)}" aria-label="Units to add"><button class="btn ghost small" data-rr="${i}" aria-label="Remove range">×</button></div>`).join(''):'<p class="empty">No ranges yet. Tap Add range.</p>';
+}
+$('scl').oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;S.s.scale[+i][e.target.dataset.k]=e.target.value;save();renderResult()};
+$('scl').onclick=e=>{const i=e.target.dataset.rr;if(i!==undefined){S.s.scale.splice(+i,1);save();drawRows();renderResult()}};
+$('addrow').onclick=()=>{S.s.scale.push({f:'',t:'',u:''});save();drawRows();renderResult()};
+[['s-ratio','ratio'],['s-cf','cf'],['s-target','target'],['s-unit','unit'],['s-round','round'],['s-lo','lo'],['s-hi','hi'],['s-mode','mode'],['s-xu','xu'],['s-xs','xs']].forEach(([id,k])=>{
+  $(id).oninput=e=>{S.s[k]=e.target.value;save();unitLabel();if(k==='mode')modeUI();renderResult()};
+  $(id).onchange=$(id).oninput;
+});
+$('wipe').onclick=()=>{
+  if(confirm('Erase all settings, saved foods and log entries from this device?')){
+    try{localStorage.removeItem(K)}catch(e){}
+    S={s:mkS(),items:[],foods:[],log:[],g:''};$('gl').value='';loadSet();renderMeal();
+  }
+};
+loadSet();renderMeal();
+</script>
+</body>
+</html>
